@@ -35,7 +35,7 @@
     </style> 
 </head> 
 <body>     
-    <iframe class="iframe-default" src="https://web-dashers.github.io/" allowfullscreen="true" scrolling="no" frameborder="0" allow="storage-access; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock"></iframe>     
+    <iframe id="gameFrame" class="iframe-default" src="https://web-dashers.github.io/" allowfullscreen="true" scrolling="no" frameborder="0" allow="storage-access; autoplay; gamepad; local-fonts-migration" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-storage-access-by-user-activation"></iframe>     
     <script>         
         // Register Service Worker for PWA         
         if ('serviceWorker' in navigator) {             
@@ -43,8 +43,38 @@
                 navigator.serviceWorker.register('./sw.js')                     
                     .then(reg => console.log('Service Worker registered:', reg.scope))                     
                     .catch(err => console.error('Service Worker registration failed:', err));             
-            });         }     
+            });         
+        }
+
+        // --- iOS PWA State & Session Preservation Fix ---
+        const iframe = document.getElementById('gameFrame');
+
+        // 1. Restore last known saved URL/state on startup
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedPath = localStorage.getItem('geometrydash_pwa_last_path');
+            if (savedPath && savedPath !== iframe.src) {
+                iframe.src = savedPath;
+            }
+        });
+
+        // 2. Listen for app backgrounding / hiding events on iOS
+        window.addEventListener('pagehide', (event) => {
+            try {
+                localStorage.setItem('geometrydash_pwa_last_path', iframe.contentWindow.location.href);
+            } catch (e) {
+                localStorage.setItem('geometrydash_pwa_last_path', iframe.src);
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                try {
+                    localStorage.setItem('geometrydash_pwa_last_path', iframe.contentWindow.location.href);
+                } catch (e) {
+                    // Handled safely if cross-origin policy restricts direct inner URL access
+                }
+            }
+        });
     </script> 
 </body> 
 </html>
-```[cite: 16]
